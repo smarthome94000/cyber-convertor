@@ -1,10 +1,10 @@
-# CYBER v0.0.2
+# CYBER V.0.2
 
 Windows 10/11 (64-bit) media converter, downloader and player. Engine-repair beta. Android/iPhone are future editions, not included.
 
 ## Install
 
-Download `CYBER-v0.0.2-Setup.exe` from [Releases](https://github.com/smarthome94000/cyber-convertor/releases) when the Windows build completes. The installer is unsigned; verify the SHA-256 hash supplied with the release. The setup installs FFmpeg and FFprobe into CYBER’s local engine folder directly from Gyan’s Windows build provider and checks their SHA-256 checksum and executable versions. It does not depend on WinGet or PATH for conversion. One-time internet access is required, and optional VLC installation still uses WinGet if available. Local conversion and playback work offline after required engines are installed. The Locate FFmpeg button also accepts an existing bin folder.
+Download `CYBER-V.0.2-Setup.exe` from [Releases](https://github.com/smarthome94000/cyber-convertor/releases) when the Windows build completes. The installer is unsigned; verify the SHA-256 hash supplied with the release. The setup installs FFmpeg and FFprobe into CYBER’s local engine folder directly from Gyan’s Windows build provider and checks their SHA-256 checksum and executable versions. It does not depend on WinGet or PATH for conversion. One-time internet access is required, and optional VLC installation still uses WinGet if available. Local conversion and playback work offline after required engines are installed. The Locate FFmpeg button also accepts an existing bin folder.
 
 The app can be removed using Settings > Apps > Installed apps. The downloaded FFmpeg engine is retained under %LOCALAPPDATA%\CYBER\engines for future CYBER updates; delete that folder to remove it. VLC is a separately installed package. CYBER retains your source media and output files when uninstalled.
 

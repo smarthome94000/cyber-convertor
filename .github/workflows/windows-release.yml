@@ -18,7 +18,7 @@ permissions:
   contents: write
 concurrency:
   group: cyber-windows-beta
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: windows-latest
@@ -49,7 +49,7 @@ jobs:
       - name: Save Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: CYBER-v0.0.2-Windows
+          name: CYBER-V.0.2-Windows
           path: release/
           if-no-files-found: error
       - name: Publish beta if not already released
@@ -57,7 +57,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v0.0.2 --repo "${{ github.repository }}" *> $null
-          if ($LASTEXITCODE -eq 0) { Write-Host "v0.0.2 already released; installer remains available as workflow artifact."; exit 0 }
-          gh release create v0.0.2 release/CYBER-v0.0.2-Setup.exe release/SHA256SUMS.txt --target "${{ github.sha }}" --title "CYBER v0.0.2" --prerelease --notes "Windows 10/11 x64 engine-repair beta. FFmpeg and FFprobe are installed directly into CYBER’s local engine folder with checksum and executable verification, no WinGet or PATH refresh needed. Initial internet connection required. VLC is optional. Includes a Locate FFmpeg fallback. Windows engine conversion smoke tests passed; user GUI and playback testing pending."
+          gh release view v0.2 --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Host "v0.2 already released; installer remains available as workflow artifact."; exit 0 }
+          gh release create v0.2 release/CYBER-V.0.2-Setup.exe release/SHA256SUMS.txt --target "${{ github.sha }}" --title "CYBER V.0.2" --prerelease --notes "Windows 10/11 x64 engine-repair beta. FFmpeg and FFprobe are installed directly into CYBER’s local engine folder with checksum and executable verification, no WinGet or PATH refresh needed. Initial internet connection required. VLC is optional. Includes a Locate FFmpeg fallback. Windows engine conversion smoke tests passed; user GUI and playback testing pending."
           if ($LASTEXITCODE -ne 0) { throw "GitHub release creation failed" }

@@ -1,5 +1,5 @@
-#define MyAppName "CYBER"
-#define MyAppVersion "0.0.2"
+#define MyAppName "CYBER V.0.2"
+#define MyAppVersion "0.2"
 [Setup]
 AppId={{A53D75C3-E1AA-46E2-8E7C-A2BB78B6A001}
 AppName={#MyAppName}
@@ -13,7 +13,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=release
-OutputBaseFilename=CYBER-v{#MyAppVersion}-Setup
+OutputBaseFilename=CYBER-V.{#MyAppVersion}-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

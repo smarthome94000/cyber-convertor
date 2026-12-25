@@ -14,7 +14,7 @@ $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
 $path = if ($compiler) { $compiler.Source } else { "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
 if (-not (Test-Path $path)) { throw "Install Inno Setup 6 before running this script." }
 Invoke-Step { & $path installer.iss }
-$file = "release\CYBER-v0.0.2-Setup.exe"
+$file = "release\CYBER-V.0.2-Setup.exe"
 if (-not (Test-Path $file)) { throw "Installer was not produced." }
-(Get-FileHash $file -Algorithm SHA256).Hash.ToLower() + "  CYBER-v0.0.2-Setup.exe" | Set-Content release\SHA256SUMS.txt -Encoding ascii
+(Get-FileHash $file -Algorithm SHA256).Hash.ToLower() + "  CYBER-V.0.2-Setup.exe" | Set-Content release\SHA256SUMS.txt -Encoding ascii
 Write-Host "Installer created: $file"

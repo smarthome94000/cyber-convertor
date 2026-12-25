@@ -8,7 +8,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-VERSION = '0.0.2'
+VERSION = '0.2'
 ROOT = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
 AUDIO_FORMATS = {'mp3', 'wav', 'flac', 'm4a', 'ogg'}
 FORMATS = {

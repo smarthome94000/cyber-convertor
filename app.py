@@ -1,4 +1,4 @@
-"""CYBER v0.0.2 — offline desktop media studio."""
+"""CYBER V.0.2 — offline desktop media studio."""
 from __future__ import annotations
 import os
 from pathlib import Path
@@ -33,7 +33,7 @@ ctk.set_default_color_theme('blue')
 class Cyber(ctk.CTk,DnDBase):
     def __init__(self):
         super().__init__(fg_color=BG)
-        self.title(f'CYBER v{VERSION}')
+        self.title(f'CYBER V.{VERSION}')
         self.geometry('1060x740')
         self.minsize(820,570)
         self.protocol('WM_DELETE_WINDOW',self.close)
@@ -57,7 +57,7 @@ class Cyber(ctk.CTk,DnDBase):
         header = ctk.CTkFrame(self,fg_color=BG,corner_radius=0)
         header.grid(row=0,column=0,sticky='ew',padx=18,pady=(14,3))
         ctk.CTkLabel(header,text='CYBER',font=('Segoe UI',34,'bold'),text_color=WHITE).pack()
-        ctk.CTkLabel(header,text=f'v{VERSION}  •  Media Converter',font=('Segoe UI',12),text_color=MUTED).pack()
+        ctk.CTkLabel(header,text=f'V.{VERSION}  •  Media Converter',font=('Segoe UI',12),text_color=MUTED).pack()
         self.tabs = ctk.CTkTabview(self,fg_color=PANEL,corner_radius=10,
             segmented_button_fg_color='#15191e',segmented_button_selected_color=BLUE,
             segmented_button_selected_hover_color=HOVER,segmented_button_unselected_color='#222830',

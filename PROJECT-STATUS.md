@@ -1,4 +1,4 @@
-# CYBER v0.0.2 — FFmpeg repair
+# CYBER V.0.2 — FFmpeg repair
 
 Checkpoint: 2026-12-25. User reported v0.0.1 opens but FFmpeg is missing. Implemented a direct, verified FFmpeg/FFprobe setup and stronger engine discovery for Windows 10/11 x64. All four existing sections retained.
 
@@ -8,4 +8,4 @@ Checkpoint: 2026-12-25. User reported v0.0.1 opens but FFmpeg is missing. Implem
 - Optional VLC installation is independent of FFmpeg success. An initial internet connection is necessary to obtain FFmpeg unless manually located.
 - Local generated-media conversion smoke test and Windows CI smoke test included. Windows build/release confirmation pending.
 
-Next: verify Windows engine smoke test, package v0.0.2 and publish to GitHub Releases. User will validate on their PC. No mobile release yet.
+Next: verify Windows engine smoke test, package V.0.2 and publish to GitHub Releases. User will validate on their PC. No mobile release yet.
