@@ -1,0 +1,53 @@
+name: CYBER Windows beta
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app.py'
+      - 'engine.py'
+      - 'jobs.py'
+      - 'download_worker.py'
+      - 'requirements.txt'
+      - 'build-windows.ps1'
+      - 'install-engines.ps1'
+      - 'installer.iss'
+      - '.github/workflows/windows-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cyber-windows-beta
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
+      - name: Package desktop software
+        shell: pwsh
+        run: ./build-windows.ps1
+      - name: Save Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: CYBER-v0.0.1-Windows
+          path: release/
+          if-no-files-found: error
+      - name: Publish first beta if not already released
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v0.0.1 --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Host "v0.0.1 already released; installer remains available as workflow artifact."; exit 0 }
+          gh release create v0.0.1 release/CYBER-v0.0.1-Setup.exe release/SHA256SUMS.txt --target "${{ github.sha }}" --title "CYBER v0.0.1" --prerelease --notes "First Windows 10/11 x64 beta. Native playback and conversion UI are not yet user-tested. Setup installs FFmpeg and VLC through WinGet (initial internet connection required). Local conversion and playback work offline once engines are installed."
+          if ($LASTEXITCODE -ne 0) { throw "GitHub release creation failed" }
