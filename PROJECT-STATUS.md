@@ -6,6 +6,6 @@ Checkpoint: 2026-12-25. User reported v0.0.1 opens but FFmpeg is missing. Implem
 - FFmpeg conversion no longer requires WinGet or inherited PATH. Detect compatible FFmpeg pairs in existing package folders, refreshed registry PATH, app engine directory, or a manually chosen folder.
 - New Locate FFmpeg button, immediate status refresh after successful setup, actionable installation prompt and setup log.
 - Optional VLC installation is independent of FFmpeg success. An initial internet connection is necessary to obtain FFmpeg unless manually located.
-- Local generated-media conversion smoke test and Windows CI smoke test included. Windows build/release confirmation pending.
+- Local generated-media conversion smoke test and Windows CI smoke test included. Windows direct engine installation, conversion smoke checks, packaging and release all completed successfully (Actions run 51839490235). Published installer CYBER-V.0.2-Setup.exe (34,537,954 bytes): https://github.com/smarthome94000/cyber-convertor/releases/download/v0.2/CYBER-V.0.2-Setup.exe
 
-Next: verify Windows engine smoke test, package V.0.2 and publish to GitHub Releases. User will validate on their PC. No mobile release yet.
+Next: user validates the published V.0.2 on their PC; address feedback in CYBER V.0.3. Naming convention from now on: CYBER V.0.1, CYBER V.0.2, CYBER V.0.3, etc. No mobile release yet.
