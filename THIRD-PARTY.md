@@ -9,7 +9,7 @@ CYBER uses Python and packages the Python runtime and these Python dependencies 
 - yt-dlp (Unlicense and third-party notices): https://github.com/yt-dlp/yt-dlp
 - PyInstaller (GPL with distribution exception): https://pyinstaller.org/
 
-The setup obtains the following separately distributed packages through Microsoft WinGet rather than redistributing their native binary builds:
+The setup obtains the following separately distributed native engines directly from their providers (FFmpeg via checked ZIP download; VLC via Microsoft WinGet when available), rather than redistributing native binary builds:
 - FFmpeg and FFprobe: https://ffmpeg.org/ and https://www.gyan.dev/ffmpeg/builds/
 - VLC: https://www.videolan.org/vlc/
 

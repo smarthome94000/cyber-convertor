@@ -261,7 +261,7 @@ class JobQueue:
             cap = {'1080p':1080,'720p':720,'480p':480}.get(quality)
             fmt = f'bv*[height<={cap}]+ba/b[height<={cap}]/ba' if cap else 'bv*+ba/b'
             args = prefix + ['--ignore-config','--no-playlist','--no-overwrites','--no-mtime','--newline','--windows-filenames',
-                '--ffmpeg-location',ffmpeg_path(),'-f',fmt,'--merge-output-format','mkv','--match-filter','!is_live',
+                '--ffmpeg-location',str(Path(ffmpeg_path()).parent),'-f',fmt,'--merge-output-format','mkv','--match-filter','!is_live',
                 '--progress-template','download:CYBER_PROGRESS:%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s|%(progress._total_bytes_str)s',
                 '--print','after_move:CYBER_FILE:%(filepath)s','--no-simulate','--progress','-o',str(directory/'%(title).150B [%(id)s].%(ext)s'),'--',url]
             files = []

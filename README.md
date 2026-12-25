@@ -1,12 +1,12 @@
-# CYBER v0.0.1
+# CYBER v0.0.2
 
-Windows 10/11 (64-bit) media converter, downloader and player. First beta, not yet user-tested. Android/iPhone are future editions, not included.
+Windows 10/11 (64-bit) media converter, downloader and player. Engine-repair beta. Android/iPhone are future editions, not included.
 
 ## Install
 
-Download `CYBER-v0.0.1-Setup.exe` from [Releases](https://github.com/smarthome94000/cyber-convertor/releases) when the Windows build completes. The installer is unsigned; verify the SHA-256 hash supplied with the release. It detects existing engines and offers to install FFmpeg and VLC through the Windows WinGet package manager. The initial setup needs the internet if these are not already installed; once installed, local conversion and playback are offline.
+Download `CYBER-v0.0.2-Setup.exe` from [Releases](https://github.com/smarthome94000/cyber-convertor/releases) when the Windows build completes. The installer is unsigned; verify the SHA-256 hash supplied with the release. The setup installs FFmpeg and FFprobe into CYBER’s local engine folder directly from Gyan’s Windows build provider and checks their SHA-256 checksum and executable versions. It does not depend on WinGet or PATH for conversion. One-time internet access is required, and optional VLC installation still uses WinGet if available. Local conversion and playback work offline after required engines are installed. The Locate FFmpeg button also accepts an existing bin folder.
 
-The app can be removed using Settings > Apps > Installed apps. FFmpeg and VLC are separately installed packages and may be uninstalled separately. CYBER retains your source media and output files when uninstalled.
+The app can be removed using Settings > Apps > Installed apps. The downloaded FFmpeg engine is retained under %LOCALAPPDATA%\CYBER\engines for future CYBER updates; delete that folder to remove it. VLC is a separately installed package. CYBER retains your source media and output files when uninstalled.
 
 ## Four tabs
 
@@ -31,4 +31,4 @@ To package on Windows, install Inno Setup 6 and run `./build-windows.ps1`. The G
 
 ## Status
 
-This is an early beta. Source syntax checked, but the Windows GUI, native playback, downloads and installer need user validation; third-party engine capabilities vary. See [PROJECT-STATUS.md](PROJECT-STATUS.md) for development checkpoints.
+This is an early beta. Conversion engine smoke checks included; Windows GUI, playback, downloads and installer still need user validation; third-party engine capabilities vary. See [PROJECT-STATUS.md](PROJECT-STATUS.md) for development checkpoints.

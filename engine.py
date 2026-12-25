@@ -8,7 +8,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-VERSION = '0.0.1'
+VERSION = '0.0.2'
 ROOT = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
 AUDIO_FORMATS = {'mp3', 'wav', 'flac', 'm4a', 'ogg'}
 FORMATS = {
@@ -21,36 +21,113 @@ MEDIA_EXTENSIONS = {'.' + ext for ext in FORMATS.values()} | {'.m4v','.mpeg','.m
 NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 
-def find_engine(name: str) -> str | None:
-    exe = name + ('.exe' if os.name == 'nt' else '')
-    roots = [ROOT, ROOT / 'engines', ROOT / 'engines' / 'ffmpeg' / 'bin']
+def engine_data_dir() -> Path:
+    return Path(os.getenv('LOCALAPPDATA') or Path.home() / '.local/share') / 'CYBER'
+
+
+def _exe_name(name: str) -> str:
+    return name + ('.exe' if os.name == 'nt' else '')
+
+
+def _is_ffmpeg_folder(root: Path) -> bool:
+    return all((root / _exe_name(name)).is_file() for name in ('ffmpeg', 'ffprobe'))
+
+
+def set_ffmpeg_directory(directory: Path) -> None:
+    directory = directory.resolve()
+    if not _is_ffmpeg_folder(directory):
+        raise ValueError('Choose the folder containing both ffmpeg.exe and ffprobe.exe.')
+    for name in ('ffmpeg','ffprobe'):
+        result = subprocess.run([str(directory / _exe_name(name)), '-version'],
+                                capture_output=True, timeout=15, creationflags=NO_WINDOW)
+        if result.returncode:
+            raise ValueError(f'{name} failed to start. Choose a working FFmpeg installation.')
+    root = engine_data_dir()
+    root.mkdir(parents=True, exist_ok=True)
+    (root / 'ffmpeg-path.json').write_text(json.dumps({'directory': str(directory)}), encoding='utf-8')
+
+
+def _candidate_dirs() -> list[Path]:
+    roots = []
+    try:
+        saved = json.loads((engine_data_dir() / 'ffmpeg-path.json').read_text(encoding='utf-8'))
+        roots.append(Path(saved['directory']))
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    if os.environ.get('CYBER_FFMPEG_DIR'):
+        roots.append(Path(os.environ['CYBER_FFMPEG_DIR']))
+    roots.extend([engine_data_dir() / 'engines' / 'ffmpeg' / 'bin',
+                  ROOT / 'engines' / 'ffmpeg' / 'bin', ROOT / 'engines' / 'ffmpeg',
+                  ROOT / 'engines', ROOT])
     if os.name == 'nt':
         local = Path(os.environ.get('LOCALAPPDATA', str(Path.home() / 'AppData/Local')))
-        roots += [local / 'Microsoft/WinGet/Links', Path(os.environ.get('ProgramData','C:/ProgramData')) / 'chocolatey/bin']
-        packages = local / 'Microsoft/WinGet/Packages'
-        if packages.is_dir() and name in {'ffmpeg','ffprobe'}:
-            for package in packages.glob('Gyan.FFmpeg*'):
-                roots.extend(p.parent for p in package.rglob(exe))
-        for base in [Path(os.environ.get('ProgramFiles','C:/Program Files')), Path(os.environ.get('ProgramFiles(x86)','C:/Program Files (x86)'))]:
-            roots.append(base / 'VideoLAN/VLC')
-    for root in roots:
-        p = root / exe
-        if p.is_file():
-            return str(p)
+        programdata = Path(os.environ.get('ProgramData','C:/ProgramData'))
+        roots.extend([local / 'Microsoft/WinGet/Links', local / 'Microsoft/WinGet/Packages',
+                      programdata / 'Microsoft/WinGet/Links', programdata / 'chocolatey/bin',
+                      Path('C:/ffmpeg/bin'), Path.home() / 'scoop/shims',
+                      Path.home() / 'scoop/apps/ffmpeg/current/bin'])
+        # WinGet portable packages can be in either per-user or machine scope.
+        for base in [local / 'Microsoft/WinGet/Packages',
+                     Path(os.environ.get('ProgramFiles','C:/Program Files')) / 'WinGet/Packages',
+                     programdata / 'Microsoft/WinGet/Packages']:
+            if base.is_dir():
+                try:
+                    for package in base.glob('*FFmpeg*'):
+                        roots.extend(p.parent for p in package.rglob('ffmpeg.exe'))
+                except OSError:
+                    pass
+        for base in [Path(os.environ.get('ProgramFiles','C:/Program Files')),
+                     Path(os.environ.get('ProgramFiles(x86)','C:/Program Files (x86)'))]:
+            roots.extend([base / 'ffmpeg/bin', base / 'FFmpeg/bin'])
+        # Read current Windows PATH from the registry, even if this app inherited
+        # an old environment before another installer added a path.
+        try:
+            import winreg
+            for hive, key in [(winreg.HKEY_CURRENT_USER, 'Environment'),
+                              (winreg.HKEY_LOCAL_MACHINE, r'SYSTEM\CurrentControlSet\Control\Session Manager\Environment')]:
+                try:
+                    with winreg.OpenKey(hive,key) as handle:
+                        value,_ = winreg.QueryValueEx(handle,'Path')
+                    roots.extend(Path(os.path.expandvars(p.strip().strip('"'))) for p in value.split(os.pathsep) if p.strip())
+                except OSError:
+                    pass
+        except ImportError:
+            pass
+    for name in ('ffmpeg','ffprobe'):
+        path = shutil.which(name)
+        if path:
+            roots.append(Path(path).parent)
+    return list(dict.fromkeys(roots))
+
+
+def find_engine(name: str) -> str | None:
+    exe = _exe_name(name)
+    if name in {'ffmpeg','ffprobe'}:
+        # Return a matched pair from one distribution, never an isolated binary.
+        for root in _candidate_dirs():
+            if _is_ffmpeg_folder(root):
+                return str(root / exe)
+        return None
+    if name == 'vlc' and os.name == 'nt':
+        for base in [ROOT / 'engines' / 'vlc',
+                     Path(os.environ.get('ProgramFiles','C:/Program Files')) / 'VideoLAN/VLC',
+                     Path(os.environ.get('ProgramFiles(x86)','C:/Program Files (x86)')) / 'VideoLAN/VLC']:
+            if (base / exe).is_file():
+                return str(base / exe)
     return shutil.which(name)
 
 
 def ffmpeg_path() -> str:
     path = find_engine('ffmpeg')
     if not path:
-        raise RuntimeError('FFmpeg is not installed. Use Install media engines, then restart CYBER if needed.')
+        raise RuntimeError('FFmpeg is not installed. Use Install media engines or Locate FFmpeg.')
     return path
 
 
 def probe(path: Path) -> dict:
     ffprobe = find_engine('ffprobe')
     if not ffprobe:
-        raise RuntimeError('FFprobe is missing. Install the FFmpeg media engines.')
+        raise RuntimeError('FFprobe is missing. Use Install media engines or Locate FFmpeg.')
     result = subprocess.run([ffprobe, '-v','error','-show_format','-show_streams','-of','json',str(path)],
                             capture_output=True, text=True, encoding='utf-8', errors='replace',
                             timeout=30, creationflags=NO_WINDOW)
@@ -177,7 +254,7 @@ def command(source: Path, output: Path, opts: Options, info: dict, executable: s
                 h = min(h,int(opts.resolution[:-1]))
             args += ['-vf',f"scale=w='min(iw,{w})':h='min(ih,{h})':force_original_aspect_ratio=decrease:force_divisible_by=2"]
         elif opts.resolution != 'Original':
-            h = int(opts.resolution[:-1]); args += ['-vf',f"scale=w=-2:h='min(ih,{h})'"]
+            h = int(opts.resolution[:-1]); args += ['-vf',f"scale=w=-2:h='trunc(min(ih,{h})/2)*2'"]
         else:
             args += ['-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2']
         if opts.fps or opts.preset in {'PSP (legacy)','iPod (legacy)','3GP'}:

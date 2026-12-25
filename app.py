@@ -1,4 +1,4 @@
-"""CYBER v0.0.1 — offline desktop media studio."""
+"""CYBER v0.0.2 — offline desktop media studio."""
 from __future__ import annotations
 import os
 from pathlib import Path
@@ -8,7 +8,7 @@ import sys
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import customtkinter as ctk
-from engine import ROOT, VERSION, FORMATS, MEDIA_EXTENSIONS, Options, parse_time, find_engine
+from engine import ROOT, VERSION, FORMATS, MEDIA_EXTENSIONS, Options, parse_time, find_engine, set_ffmpeg_directory, engine_data_dir
 from jobs import JobQueue, TERMINAL, time_label
 
 try:
@@ -76,6 +76,7 @@ class Cyber(ctk.CTk,DnDBase):
         self.engine_label.pack(side='left')
         self.engine_btn = self.button(footer,'Install media engines',self.install_engines,secondary=True,width=150)
         self.engine_btn.pack(side='right')
+        self.button(footer,'Locate FFmpeg',self.locate_ffmpeg,secondary=True,width=110).pack(side='right',padx=(0,6))
         self.refresh_engines()
         self.refresh_activity()
         self.after(300,self.poll)
@@ -159,6 +160,10 @@ class Cyber(ctk.CTk,DnDBase):
     def submit_download(self):
         try:
             if not self.authorized.get(): raise ValueError('Confirm that you have permission to download this media.')
+            if not find_engine('ffmpeg') or not find_engine('ffprobe'):
+                if messagebox.askyesno('FFmpeg required','Install FFmpeg and FFprobe now? (One-time download; no WinGet required.)',parent=self):
+                    self.install_engines()
+                return
             url=self.download_url.get().strip()
             destination=self.destination(self.download_dir)
             auto=Options(preset=self.download_format.get()) if self.convert_after.get() else None
@@ -269,7 +274,10 @@ class Cyber(ctk.CTk,DnDBase):
                 audio_bitrate=int(self.audio_bitrate.get()) if custom else 192)
             opt.validate()
             dest=self.destination(self.convert_dir)
-            if not find_engine('ffmpeg') or not find_engine('ffprobe'):raise ValueError('Install the FFmpeg media engines first using the button below.')
+            if not find_engine('ffmpeg') or not find_engine('ffprobe'):
+                if messagebox.askyesno('FFmpeg required','FFmpeg and FFprobe are missing. Install them now? (One-time download; no WinGet required.)',parent=self):
+                    self.install_engines()
+                return
             for file in self.files:self.queue.convert(file,dest,opt)
             self.tabs.set('Activity')
         except (ValueError,OSError) as exc:messagebox.showerror('Convert',str(exc),parent=self)
@@ -521,7 +529,17 @@ class Cyber(ctk.CTk,DnDBase):
     def refresh_engines(self):
         ff=bool(find_engine('ffmpeg') and find_engine('ffprobe'))
         vlc=bool(find_engine('vlc'))
-        self.engine_label.configure(text=f'FFmpeg: {"ready" if ff else "not installed"}   |   VLC: {"found" if vlc else "not detected"}   |   Local media stays on your computer')
+        self.engine_label.configure(text=f'FFmpeg: {"ready" if ff else "not installed"}   |   VLC: {"found" if vlc else "not detected"}')
+
+    def locate_ffmpeg(self):
+        path=filedialog.askdirectory(title='Choose a folder containing ffmpeg and ffprobe (usually the bin folder)')
+        if not path:return
+        try:
+            set_ffmpeg_directory(Path(path))
+            self.refresh_engines()
+            messagebox.showinfo('Media engines','FFmpeg and FFprobe verified. You can convert media now.',parent=self)
+        except Exception as exc:
+            messagebox.showerror('Media engines',str(exc),parent=self)
 
     def install_engines(self):
         if os.name!='nt':
@@ -530,12 +548,23 @@ class Cyber(ctk.CTk,DnDBase):
         if not script.is_file():
             messagebox.showerror('Media engines','Engine setup script not found. Reinstall CYBER.',parent=self);return
         try:
+            self.engine_btn.configure(state='disabled',text='Installing…')
+            self.engine_label.configure(text='Downloading / verifying FFmpeg media engines…')
             proc=subprocess.Popen(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(script)],creationflags=subprocess.CREATE_NEW_CONSOLE)
             def check():
                 if proc.poll() is None:self.after(1500,check)
-                else:self.refresh_engines()
+                else:
+                    self.engine_btn.configure(state='normal',text='Install media engines')
+                    self.refresh_engines()
+                    if proc.returncode == 0 and find_engine('ffmpeg') and find_engine('ffprobe'):
+                        messagebox.showinfo('Media engines','FFmpeg and FFprobe are ready. No restart is needed. Select your media and convert.',parent=self)
+                    else:
+                        messagebox.showerror('Media engines','Engine installation did not finish. Retry or use Locate FFmpeg. Setup log: '+str(engine_data_dir()/'engine-install.log'),parent=self)
             self.after(1500,check)
-        except OSError as exc:messagebox.showerror('Media engines',str(exc),parent=self)
+        except OSError as exc:
+            self.engine_btn.configure(state='normal',text='Install media engines')
+            self.refresh_engines()
+            messagebox.showerror('Media engines',str(exc),parent=self)
 
     def close(self):
         if self.queue.active():
