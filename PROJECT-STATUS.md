@@ -1,6 +1,6 @@
 # CYBER v0.0.1
 
-Checkpoint: 2026-12-25. Windows desktop beta implementation uploaded to the repository. First Windows installer build requested through GitHub Actions; confirm build/release status before calling installer published. User will test actual native GUI. Android/iPhone remain future work.
+Checkpoint: 2026-12-25. Windows desktop beta implementation uploaded to the repository. Windows installer packaged and published successfully through GitHub Actions as prerelease v0.0.1. User will test actual native GUI. Android/iPhone remain future work.
 
 ## Implemented source
 
@@ -14,7 +14,7 @@ Checkpoint: 2026-12-25. Windows desktop beta implementation uploaded to the repo
 ## Validation and open items
 - Native Windows interface, installer, downloads and actual VLC playback **not yet tested**.
 - First installation may need internet to install FFmpeg and VLC through WinGet; afterward local media operations are offline. Installer is unsigned.
-- Confirm Actions build + release link; if setup dependencies are missing, use engine installer or official packages.
+- Windows Actions run 51836961724 completed successfully. Published installer: https://github.com/smarthome94000/cyber-convertor/releases/download/v0.0.1/CYBER-v0.0.1-Setup.exe (34,537,815 bytes). SHA-256: 8cfc32e3a5aeb5895c1a9af6a0eb90c734ff0a024374a54a3e0fa5d7d1bde225. If setup dependencies are missing, use engine installer or official packages.
 - User will test beta; fix reported issues in next versions. Mobile edition later.
 
-Next: verify CI packaging and release status, then receive user feedback. Keep checkpoints approximately every 15 minutes during active work and at major milestones. No background ChatGPT work is running when the conversation is inactive.
+Next: receive user feedback on the published v0.0.1 beta; address issues and increment the version. Keep checkpoints approximately every 15 minutes during active work and at major milestones. No background ChatGPT work is running when the conversation is inactive.
