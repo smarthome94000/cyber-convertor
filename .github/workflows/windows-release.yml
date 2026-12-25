@@ -10,6 +10,7 @@ on:
       - 'download_worker.py'
       - 'requirements.txt'
       - 'build-windows.ps1'
+      - 'build-ffmpeg-windows.sh'
       - 'install-engines.ps1'
       - 'installer.iss'
       - '.github/workflows/windows-release.yml'
@@ -22,42 +23,78 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
           architecture: x64
+      - name: Install toolchain and codec development libraries
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            base-devel
+            curl
+            zstd
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-nasm
+            mingw-w64-ucrt-x86_64-libx264
+            mingw-w64-ucrt-x86_64-lame
+            mingw-w64-ucrt-x86_64-libvpx
+            mingw-w64-ucrt-x86_64-opus
+            mingw-w64-ucrt-x86_64-libvorbis
+            mingw-w64-ucrt-x86_64-libogg
+      - name: Compile FFmpeg 9.1 and collect matching source and license files
+        shell: msys2 {0}
+        run: bash build-ffmpeg-windows.sh
+      - name: Verify bundled engines without MSYS2 on PATH
+        shell: pwsh
+        run: |
+          $py = (Get-Command python.exe).Source
+          $env:CYBER_FFMPEG_DIR = (Resolve-Path engine-bundle/bin).Path
+          $env:CYBER_EXPECT_FFMPEG_DIR = $env:CYBER_FFMPEG_DIR
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          & $py smoke_engine.py
+          if ($LASTEXITCODE -ne 0) { throw "Bundled FFmpeg smoke test failed" }
       - name: Install Inno Setup
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
-      - name: Verify direct FFmpeg installation and conversion
-        shell: pwsh
-        run: |
-          $root = Join-Path $env:RUNNER_TEMP "cyber-test-engines"
-          ./install-engines.ps1 -FFmpegOnly -NonInteractive -EngineRoot $root
-          if ($LASTEXITCODE -ne 0) { throw "FFmpeg installation failed" }
-          $env:CYBER_FFMPEG_DIR = Join-Path $root "ffmpeg/bin"
-          python smoke_engine.py
-          if ($LASTEXITCODE -ne 0) { throw "FFmpeg smoke test failed" }
-      - name: Package desktop software
+      - name: Package desktop software (no network dependencies at setup)
         shell: pwsh
         run: ./build-windows.ps1
-      - name: Save Windows installer
+      - name: Verify staged installer installs runnable engines
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP "cyber-offline-installed"
+          $setup = (Resolve-Path release/CYBER-V.0.3-Setup.exe).Path
+          $p = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$dest`"") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer failed: $($p.ExitCode)" }
+          if (-not (Test-Path "$dest/CYBER.exe")) { throw "Application executable missing" }
+          $env:CYBER_FFMPEG_DIR = Join-Path $dest "engines/ffmpeg/bin"
+          $env:CYBER_EXPECT_FFMPEG_DIR = $env:CYBER_FFMPEG_DIR
+          $py = (Get-Command python.exe).Source
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          & $py smoke_engine.py
+          if ($LASTEXITCODE -ne 0) { throw "Installed FFmpeg smoke test failed" }
+      - name: Save Windows installer and corresponding FFmpeg sources
         uses: actions/upload-artifact@v4
         with:
-          name: CYBER-V.0.2-Windows
+          name: CYBER-V.0.3-Windows
           path: release/
           if-no-files-found: error
-      - name: Publish beta if not already released
+      - name: Publish beta
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v0.2 --repo "${{ github.repository }}" *> $null
-          if ($LASTEXITCODE -eq 0) { Write-Host "v0.2 already released; installer remains available as workflow artifact."; exit 0 }
-          gh release create v0.2 release/CYBER-V.0.2-Setup.exe release/SHA256SUMS.txt --target "${{ github.sha }}" --title "CYBER V.0.2" --prerelease --notes "Windows 10/11 x64 engine-repair beta. FFmpeg and FFprobe are installed directly into CYBER’s local engine folder with checksum and executable verification, no WinGet or PATH refresh needed. Initial internet connection required. VLC is optional. Includes a Locate FFmpeg fallback. Windows engine conversion smoke tests passed; user GUI and playback testing pending."
+          gh release view v0.3 --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Host "v0.3 already released; installer remains available as workflow artifact."; exit 0 }
+          gh release create v0.3 release/CYBER-V.0.3-Setup.exe release/CYBER-V.0.3-FFmpeg-source.tar release/SHA256SUMS.txt --target "${{ github.sha }}" --title "CYBER V.0.3" --prerelease --notes "Windows 10/11 x64 offline-conversion beta. FFmpeg 9.1 and FFprobe are built into the setup, including required codec DLLs and corresponding-source archive. No internet, WinGet, or Windows PATH configuration needed after downloading the installer. VLC is separate and optional for playback; online downloads still need internet. Conversion and installer smoke tests passed; native GUI testing on your PC remains pending."
           if ($LASTEXITCODE -ne 0) { throw "GitHub release creation failed" }

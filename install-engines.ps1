@@ -21,6 +21,11 @@ function Test-Pair([string]$Folder) {
 }
 Write-Status "CYBER - FFmpeg setup / repair"
 try {
+    $builtIn = Join-Path $PSScriptRoot "engines\ffmpeg\bin"
+    if (Test-Pair $builtIn) {
+        $bin = $builtIn
+        Write-Status "Bundled FFmpeg and FFprobe already verified. No FFmpeg download is needed."
+    }
     if (-not (Test-Pair $bin)) {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $temp = Join-Path ([System.IO.Path]::GetTempPath()) ("cyber-ffmpeg-" + [Guid]::NewGuid().ToString("N"))

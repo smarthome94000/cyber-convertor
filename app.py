@@ -1,4 +1,4 @@
-"""CYBER V.0.2 — offline desktop media studio."""
+"""CYBER V.0.3 — offline desktop media studio."""
 from __future__ import annotations
 import os
 from pathlib import Path
@@ -161,7 +161,7 @@ class Cyber(ctk.CTk,DnDBase):
         try:
             if not self.authorized.get(): raise ValueError('Confirm that you have permission to download this media.')
             if not find_engine('ffmpeg') or not find_engine('ffprobe'):
-                if messagebox.askyesno('FFmpeg required','Install FFmpeg and FFprobe now? (One-time download; no WinGet required.)',parent=self):
+                if messagebox.askyesno('FFmpeg required','The bundled FFmpeg engine is missing. Repair it now? (Repair needs internet.)',parent=self):
                     self.install_engines()
                 return
             url=self.download_url.get().strip()
@@ -275,7 +275,7 @@ class Cyber(ctk.CTk,DnDBase):
             opt.validate()
             dest=self.destination(self.convert_dir)
             if not find_engine('ffmpeg') or not find_engine('ffprobe'):
-                if messagebox.askyesno('FFmpeg required','FFmpeg and FFprobe are missing. Install them now? (One-time download; no WinGet required.)',parent=self):
+                if messagebox.askyesno('FFmpeg required','The bundled FFmpeg engine is missing. Repair it now? (Repair needs internet.)',parent=self):
                     self.install_engines()
                 return
             for file in self.files:self.queue.convert(file,dest,opt)
@@ -529,7 +529,10 @@ class Cyber(ctk.CTk,DnDBase):
     def refresh_engines(self):
         ff=bool(find_engine('ffmpeg') and find_engine('ffprobe'))
         vlc=bool(find_engine('vlc'))
-        self.engine_label.configure(text=f'FFmpeg: {"ready" if ff else "not installed"}   |   VLC: {"found" if vlc else "not detected"}')
+        bundled = ROOT / 'engines' / 'ffmpeg' / 'bin'
+        using_bundle = ff and Path(find_engine('ffmpeg')).parent == bundled
+        state = 'built-in / ready' if using_bundle else ('ready' if ff else 'missing')
+        self.engine_label.configure(text=f'FFmpeg: {state}   |   VLC: {"found" if vlc else "not detected"}')
 
     def locate_ffmpeg(self):
         path=filedialog.askdirectory(title='Choose a folder containing ffmpeg and ffprobe (usually the bin folder)')
@@ -549,7 +552,7 @@ class Cyber(ctk.CTk,DnDBase):
             messagebox.showerror('Media engines','Engine setup script not found. Reinstall CYBER.',parent=self);return
         try:
             self.engine_btn.configure(state='disabled',text='Installing…')
-            self.engine_label.configure(text='Downloading / verifying FFmpeg media engines…')
+            self.engine_label.configure(text='Checking media engines / optional VLC setup…')
             proc=subprocess.Popen(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',str(script)],creationflags=subprocess.CREATE_NEW_CONSOLE)
             def check():
                 if proc.poll() is None:self.after(1500,check)

@@ -9,8 +9,12 @@ CYBER uses Python and packages the Python runtime and these Python dependencies 
 - yt-dlp (Unlicense and third-party notices): https://github.com/yt-dlp/yt-dlp
 - PyInstaller (GPL with distribution exception): https://pyinstaller.org/
 
-The setup obtains the following separately distributed native engines directly from their providers (FFmpeg via checked ZIP download; VLC via Microsoft WinGet when available), rather than redistributing native binary builds:
-- FFmpeg and FFprobe: https://ffmpeg.org/ and https://www.gyan.dev/ffmpeg/builds/
-- VLC: https://www.videolan.org/vlc/
+## Bundled native FFmpeg (V.0.3)
 
-FFmpeg and VLC are used as external media engines and retain their own upstream licenses. CYBER is not affiliated with these projects.
+FFmpeg 9.1 and FFprobe are separate executables invoked through subprocesses, built with GPL-compatible codec libraries under the GPLv3-or-later configuration. They are distributed with their license notices in the installed `engines/ffmpeg/licenses` folder. The exact source archive, FFmpeg build configuration and script, linked-package manifest, MSYS2 matching source-only archives and licenses are provided as `CYBER-V.0.3-FFmpeg-source.tar` next to the installer at https://github.com/smarthome94000/cyber-convertor/releases/tag/v0.3. Source SHA-256 for FFmpeg 9.1: `1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433`.
+
+- FFmpeg and FFprobe: https://ffmpeg.org/
+- MSYS2 UCRT64 codec libraries: https://packages.msys2.org/
+- Optional VLC: https://www.videolan.org/vlc/ (separate installation, not bundled)
+
+CYBER uses external media engines and is not affiliated with these projects.

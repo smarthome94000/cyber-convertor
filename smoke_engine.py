@@ -18,6 +18,10 @@ def main():
     ff = ffmpeg_path()
     fp = find_engine('ffprobe')
     assert fp
+    if os.environ.get('CYBER_EXPECT_FFMPEG_DIR'):
+        expected = Path(os.environ['CYBER_EXPECT_FFMPEG_DIR']).resolve()
+        assert Path(ff).resolve().parent == expected, (ff, expected)
+        assert Path(fp).resolve().parent == expected, (fp, expected)
     print('FFmpeg:', ff, flush=True)
     print('FFprobe:', fp, flush=True)
     run([ff,'-version'])
@@ -30,14 +34,14 @@ def main():
              '-f','lavfi','-i','anullsrc=r=44100:cl=stereo','-t','1','-c:v','libx264',
              '-pix_fmt','yuv420p','-c:a','aac',str(source)])
         info = probe(source)
-        for preset in ['AVI','WMV','MOV (QuickTime)','MP4 (H.264)','MKV','WebM','MP3 audio']:
+        for preset in ['AVI','WMV','MOV (QuickTime)','MP4 (H.264)','MKV','WebM','3GP','MP3 audio','WAV audio','FLAC audio','M4A audio','OGG audio']:
             opt = Options(preset=preset)
             output = root/('output-'+opt.extension+'.'+opt.extension)
             args,_ = command(source,output,opt,info)
             run(args)
             result = probe(output)
             assert output.stat().st_size > 0
-            assert any(s['codec_type'] == ('audio' if opt.extension=='mp3' else 'video') for s in result['streams'])
+            assert any(s['codec_type'] == ('audio' if opt.extension in {'mp3','wav','flac','m4a','ogg'} else 'video') for s in result['streams'])
             print('PASS', preset, flush=True)
 
 

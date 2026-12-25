@@ -8,7 +8,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-VERSION = '0.2'
+VERSION = '0.3'
 ROOT = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
 AUDIO_FORMATS = {'mp3', 'wav', 'flac', 'm4a', 'ogg'}
 FORMATS = {
@@ -49,13 +49,15 @@ def set_ffmpeg_directory(directory: Path) -> None:
 
 def _candidate_dirs() -> list[Path]:
     roots = []
+    if os.environ.get('CYBER_FFMPEG_DIR'):
+        roots.append(Path(os.environ['CYBER_FFMPEG_DIR']))
+    # V.0.3's packaged binaries are selected before any previous download or PATH.
+    roots.append(ROOT / 'engines' / 'ffmpeg' / 'bin')
     try:
         saved = json.loads((engine_data_dir() / 'ffmpeg-path.json').read_text(encoding='utf-8'))
         roots.append(Path(saved['directory']))
     except (OSError, ValueError, KeyError, TypeError):
         pass
-    if os.environ.get('CYBER_FFMPEG_DIR'):
-        roots.append(Path(os.environ['CYBER_FFMPEG_DIR']))
     roots.extend([engine_data_dir() / 'engines' / 'ffmpeg' / 'bin',
                   ROOT / 'engines' / 'ffmpeg' / 'bin', ROOT / 'engines' / 'ffmpeg',
                   ROOT / 'engines', ROOT])
